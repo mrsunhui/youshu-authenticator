@@ -252,11 +252,59 @@ export default function youshuUiTest() {
       }
       await clearSearch.click();
       expect(await waitForText(driver, '全部令牌', 3000) !== null).assertTrue();
+
+      const addDuplicate = await waitForText(driver, '添加', 3000);
+      expect(addDuplicate !== null).assertTrue();
+      if (addDuplicate === null) {
+        return;
+      }
+      await addDuplicate.click();
+      const manualAgain = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manualAgain !== null).assertTrue();
+      if (manualAgain === null) {
+        return;
+      }
+      await manualAgain.click();
+      await driver.delayMs(500);
+      const issuerAgain = await waitForId(driver, 'manualIssuer', 3000);
+      const nameAgain = await waitForId(driver, 'manualName', 3000);
+      const secretAgain = await waitForId(driver, 'manualSecret', 3000);
+      expect(issuerAgain !== null).assertTrue();
+      expect(nameAgain !== null).assertTrue();
+      expect(secretAgain !== null).assertTrue();
+      if (issuerAgain === null || nameAgain === null || secretAgain === null) {
+        return;
+      }
+      await issuerAgain.click();
+      await issuerAgain.inputText('UI Test');
+      await nameAgain.click();
+      await nameAgain.inputText(tokenName);
+      await secretAgain.click();
+      await secretAgain.inputText('JBSWY3DPEHPK3PXP');
+      await driver.pressBack();
+      await driver.delayMs(400);
+      const submitDuplicate = await waitForText(driver, '继续', 3000);
+      expect(submitDuplicate !== null).assertTrue();
+      if (submitDuplicate === null) {
+        return;
+      }
+      await submitDuplicate.click();
+      await driver.delayMs(1800);
+      expect(await waitForTextContaining(driver, '跳过 1 枚重复令牌', 3000) !== null).assertTrue();
+
+      const libraryAgain = await waitForText(driver, '令牌库', 3000);
+      expect(libraryAgain !== null).assertTrue();
+      if (libraryAgain === null) {
+        return;
+      }
+      await libraryAgain.click();
       const listed = await waitForText(driver, tokenName, 3000);
       expect(listed !== null).assertTrue();
       if (listed === null) {
         return;
       }
+      const matchedRows = await driver.findComponents(ON.text(tokenName));
+      expect(matchedRows.length).assertEqual(1);
       await listed.click();
 
       expect(await waitForText(driver, '令牌详情', 3000) !== null).assertTrue();
@@ -426,7 +474,24 @@ export default function youshuUiTest() {
         return;
       }
       await password.click();
-      await password.inputText(BACKUP_FIXTURE_PASSWORD);
+      await password.inputText('WrongBackupPassword2027');
+      await driver.pressBack();
+      await driver.delayMs(400);
+      const firstDecrypt = await waitForText(driver, '解密并继续', 3000);
+      expect(firstDecrypt !== null).assertTrue();
+      if (firstDecrypt === null) {
+        return;
+      }
+      await firstDecrypt.click();
+      expect(await waitForText(driver, '无法解密备份。请检查密码，或确认文件是否完整。', 5000) !== null).assertTrue();
+
+      const retryPassword = await waitForId(driver, 'backupPassword', 3000);
+      expect(retryPassword !== null).assertTrue();
+      if (retryPassword === null) {
+        return;
+      }
+      await retryPassword.click();
+      await retryPassword.inputText(BACKUP_FIXTURE_PASSWORD);
       await driver.pressBack();
       await driver.delayMs(400);
       const decrypt = await waitForText(driver, '解密并继续', 3000);
@@ -481,6 +546,55 @@ export default function youshuUiTest() {
       await driver.pressBack();
       await driver.delayMs(800);
       expect(await waitForText(driver, 'Imported Token', 800)).assertEqual(null);
+    });
+
+    it('rejectsInvalidManualSecret', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
+
+      const add = await waitForText(driver, '添加令牌', 3000);
+      expect(add !== null).assertTrue();
+      if (add === null) {
+        return;
+      }
+      await add.click();
+      const manual = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manual !== null).assertTrue();
+      if (manual === null) {
+        return;
+      }
+      await manual.click();
+      await driver.delayMs(500);
+
+      const name = await waitForId(driver, 'manualName', 3000);
+      const secret = await waitForId(driver, 'manualSecret', 3000);
+      expect(name !== null).assertTrue();
+      expect(secret !== null).assertTrue();
+      if (name === null || secret === null) {
+        return;
+      }
+      const invalidName = `UI Invalid ${Date.now()}`;
+      await name.click();
+      await name.inputText(invalidName);
+      await secret.click();
+      await secret.inputText('INVALID1');
+      await driver.pressBack();
+      await driver.delayMs(400);
+
+      const submit = await waitForText(driver, '继续', 3000);
+      expect(submit !== null).assertTrue();
+      if (submit === null) {
+        return;
+      }
+      await submit.click();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, '请输入有效的 Base32 设置密钥。', 3000) !== null).assertTrue();
+
+      expect(await ensureHome(driver)).assertTrue();
+      expect(await waitForText(driver, '还没有令牌', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, invalidName, 800)).assertEqual(null);
     });
   });
 }

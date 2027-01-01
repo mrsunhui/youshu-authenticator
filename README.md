@@ -67,7 +67,7 @@ node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --t
 
 ## UI 自动化测试
 
-`entry/src/ohosTest` 使用官方测试框架 `@ohos/hypium`（Apache-2.0，仅开发依赖，不进入发布包）。当前包含五条真机 UI 流程测试：进入设置页并验证明暗主题往返切换与恢复；进入添加令牌页并导航到 Google 迁移页后返回；通过手动输入添加令牌（校验首次备份提醒、令牌库搜索过滤与恢复，以及令牌详情中的算法、位数、周期）后从令牌详情删除；输入 `otpauth://` 设置链接添加 SHA-256、8 位、60 秒令牌，校验确认导入页和令牌详情后删除；从系统文件选择器选择加密备份，输入密码解密并导入后校验详情再删除。
+`entry/src/ohosTest` 使用官方测试框架 `@ohos/hypium`（Apache-2.0，仅开发依赖，不进入发布包）。当前包含六条真机 UI 流程测试：进入设置页并验证明暗主题往返切换与恢复；进入添加令牌页并导航到 Google 迁移页后返回；通过手动输入添加令牌（校验首次备份提醒、令牌库搜索过滤与恢复，以及令牌详情中的算法、位数、周期），重复添加同一令牌会被跳过且只保留一条记录，最后从令牌详情删除；输入 `otpauth://` 设置链接添加 SHA-256、8 位、60 秒令牌，校验确认导入页和令牌详情后删除；从系统文件选择器选择加密备份，先用错误密码确认无法解密，再输入正确密码解密导入，校验详情后删除；输入非法 Base32 密钥会显示错误且不保存令牌。
 
 测试设备需保持解锁、已完成首次引导、临时关闭应用锁，并使用空的令牌库；系统身份验证面板不由 UI 测试自动处理。导入用例还需要设备共享 Download 目录中的测试备份，按下面命令先推送一次（仅含公开示例密钥和测试密码）：
 
@@ -86,7 +86,7 @@ hdc install -r entry/build/default/outputs/ohosTest/entry-ohosTest-signed.hap
 hdc shell aa test -b cn.sh.youshu.authenticator -m entry_test -s unittest /ets/testrunner/OpenHarmonyTestRunner -s timeout 60000
 ```
 
-测试通过时输出 `OHOS_REPORT_RESULT: stream=Tests run: 5, Failure: 0, Error: 0, Pass: 5`。测试结束后可卸载测试模块并重新开启应用锁：
+测试通过时输出 `OHOS_REPORT_RESULT: stream=Tests run: 6, Failure: 0, Error: 0, Pass: 6`。测试结束后可卸载测试模块并重新开启应用锁：
 
 ```sh
 hdc shell bm uninstall -n cn.sh.youshu.authenticator -m entry_test
