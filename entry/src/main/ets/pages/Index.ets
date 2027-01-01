@@ -25,6 +25,8 @@ import { CardStyle } from '../components/CardStyle';
 import { FeedbackBanner } from '../components/FeedbackBanner';
 import { PageHeader } from '../components/PageHeader';
 import { SectionLabel } from '../components/SectionLabel';
+import { LockScreen } from '../components/LockScreen';
+import { OnboardingScreen } from '../components/OnboardingScreen';
 
 const SCAN_CANCELLED_CODE = 1000500002;
 const PRIVACY_NOT_CONFIGURED_CODE = 1006700003;
@@ -1342,145 +1344,6 @@ struct Index {
   }
 
   @Builder
-  private onboardingScreen() {
-    Column({ space: 16 }) {
-      Row() {
-        Image($r('app.media.start_icon'))
-          .width(62)
-          .height(62)
-          .accessibilityLevel('no')
-      }
-      .width(92)
-      .height(92)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(VerticalAlign.Center)
-      .backgroundColor($r('app.color.accent_soft'))
-      .border({ width: 1, color: $r('app.color.border') })
-      .borderRadius(22)
-
-      Column({ space: 4 }) {
-        Text($r('app.string.app_name'))
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
-        Text('离线验证器')
-          .fontSize(14)
-          .fontColor($r('app.color.muted'))
-      }
-      .alignItems(HorizontalAlign.Center)
-
-      Text('动态验证码离线生成，密钥只保存在本机。\n启动时由系统验证指纹、面容或锁屏密码。\n无需注册账号，也不支持云同步。')
-        .width('100%')
-        .fontSize(14)
-        .lineHeight('24vp')
-        .fontColor($r('app.color.muted'))
-        .textAlign(TextAlign.Center)
-        .maxFontScale(1.15)
-        .constraintSize({ maxWidth: 340 })
-
-      Column({ space: 6 }) {
-        Text('重要提醒')
-          .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.accent_text'))
-          .textAlign(TextAlign.Center)
-        Text('卸载或更换设备前，请先导出加密备份。\n备份密码无法找回。\n各服务的恢复码请另行保管。\n若设备与备份同时丢失，令牌将无法恢复。')
-          .width('100%')
-          .fontSize(13)
-          .lineHeight('22vp')
-          .fontColor($r('app.color.muted'))
-          .textAlign(TextAlign.Center)
-          .maxFontScale(1.15)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Center)
-      .padding({ left: 8, right: 8, top: 12, bottom: 12 })
-      .backgroundColor($r('app.color.surface'))
-      .border({ width: 1, color: $r('app.color.border') })
-      .borderRadius(16)
-
-      Button(this.isBusy ? '正在准备…' : '开始使用')
-        .buttonShape($r('app.color.primary_button'), $r('app.color.on_accent'), 46)
-        .width(220)
-        .enabled(!this.isBusy)
-        .onClick(() => { this.finishOnboarding(); })
-
-      if (this.lockMessage.length > 0) {
-        Text(this.lockMessage)
-          .fontSize(12)
-          .lineHeight(18)
-          .fontColor($r('app.color.danger'))
-          .textAlign(TextAlign.Center)
-          .constraintSize({ maxWidth: 320 })
-      }
-    }
-    .width('100%')
-    .flexGrow(1)
-    .alignItems(HorizontalAlign.Center)
-    .justifyContent(FlexAlign.Center)
-    .padding({ left: 24, right: 24, bottom: 24 })
-  }
-
-  @Builder
-  private lockScreen() {
-    Column({ space: 12 }) {
-      Row() {
-        Image($r('app.media.start_icon'))
-          .width(58)
-          .height(58)
-          .accessibilityLevel('no')
-      }
-      .width(86)
-      .height(86)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(VerticalAlign.Center)
-      .backgroundColor($r('app.color.accent_soft'))
-      .border({ width: 1, color: $r('app.color.border') })
-      .borderRadius(20)
-
-      Text($r('app.string.app_name'))
-        .fontSize(24)
-        .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
-      if (!this.isSecurityReady) {
-        Text('正在准备应用…')
-          .fontSize(14)
-          .fontColor($r('app.color.muted'))
-      } else {
-        Text('应用已锁定')
-          .fontSize(14)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.accent_text'))
-        Text('使用系统指纹、面容或锁屏密码验证身份。\n验证通过后才能查看本机令牌。')
-          .fontSize(14)
-          .lineHeight('22vp')
-          .fontColor($r('app.color.muted'))
-          .textAlign(TextAlign.Center)
-          .maxFontScale(1.15)
-          .constraintSize({ maxWidth: 320 })
-        Button(this.isAuthenticating ? '正在验证…' : '验证身份')
-          .buttonShape($r('app.color.primary_button'), $r('app.color.on_accent'), 46)
-          .width(220)
-          .enabled(!this.isAuthenticating)
-          .onClick(() => { this.requestUnlock(); })
-        if (this.lockMessage.length > 0) {
-          Text(this.lockMessage)
-            .fontSize(12)
-            .lineHeight(18)
-            .fontColor($r('app.color.danger'))
-            .textAlign(TextAlign.Center)
-            .constraintSize({ maxWidth: 320 })
-        }
-      }
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .alignItems(HorizontalAlign.Center)
-    .justifyContent(FlexAlign.Center)
-    .padding({ left: 24, right: 24, bottom: 40 })
-  }
-
-  @Builder
   private emptyHome() {
     Column({ space: 12 }) {
       Text('还没有令牌')
@@ -2120,11 +1983,25 @@ struct Index {
             .width('100%')
             .onClick(() => this.closeAfterWithdrawal())
         } else if (!this.isSecurityReady) {
-          this.lockScreen()
+          LockScreen({
+            isSecurityReady: this.isSecurityReady,
+            isAuthenticating: this.isAuthenticating,
+            statusMessage: this.lockMessage,
+            onAuthenticate: () => { this.requestUnlock(); }
+          })
         } else if (!this.isOnboardingComplete) {
-          this.onboardingScreen()
+          OnboardingScreen({
+            isBusy: this.isBusy,
+            statusMessage: this.lockMessage,
+            onStart: () => { this.finishOnboarding(); }
+          })
         } else if (this.appLockEnabled && this.isLocked) {
-          this.lockScreen()
+          LockScreen({
+            isSecurityReady: this.isSecurityReady,
+            isAuthenticating: this.isAuthenticating,
+            statusMessage: this.lockMessage,
+            onAuthenticate: () => { this.requestUnlock(); }
+          })
         } else if (this.screen === PageName.Home) {
           this.homeScreen()
         } else if (this.screen === PageName.Library) {
