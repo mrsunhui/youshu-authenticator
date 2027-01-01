@@ -1,0 +1,10 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "youshu-authenticator",
+  "version": "0.1.0",
+  "description": "Youshu Authenticator: offline TOTP authenticator for HarmonyOS",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.30"
+  }
+}

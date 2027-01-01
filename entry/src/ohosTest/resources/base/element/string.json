@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_test_desc",
+      "value": "有数令牌 UI 自动化测试"
+    },
+    {
+      "name": "TestAbility_desc",
+      "value": "有数令牌测试入口"
+    },
+    {
+      "name": "TestAbility_label",
+      "value": "有数令牌测试"
+    }
+  ]
+}

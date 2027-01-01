@@ -1,0 +1,8 @@
+有数令牌（Youshu Authenticator）
+
+This project's initial project scaffolding was based on harmony2fa:
+https://github.com/monoplasty/harmony2fa
+Licensed under the Apache License, Version 2.0.
+
+The business source code, interface design and brand assets were independently
+implemented for Youshu Authenticator. The original LICENSE is retained.

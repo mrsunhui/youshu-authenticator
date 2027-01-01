@@ -1,0 +1,207 @@
+import { abilityDelegatorRegistry, Component, Driver, ON } from '@kit.TestKit';
+import type { Want } from '@kit.AbilityKit';
+import { describe, expect, it } from '@ohos/hypium';
+
+const BUNDLE_NAME = 'cn.sh.youshu.authenticator';
+
+async function waitForText(driver: Driver, text: string, timeoutMs: number): Promise<Component | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const component = await driver.findComponent(ON.text(text));
+      if (component) {
+        return component;
+      }
+    } catch (_) {
+    }
+    await driver.delayMs(200);
+  }
+  return null;
+}
+
+async function waitForId(driver: Driver, id: string, timeoutMs: number): Promise<Component | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const component = await driver.findComponent(ON.id(id));
+      if (component) {
+        return component;
+      }
+    } catch (_) {
+    }
+    await driver.delayMs(200);
+  }
+  return null;
+}
+
+async function ensureHome(driver: Driver): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const marker = await waitForText(driver, 'TOTP · 本地令牌库', 1500);
+    if (marker !== null) {
+      return true;
+    }
+    await driver.pressBack();
+    await driver.delayMs(500);
+  }
+  return false;
+}
+
+async function launchApp(): Promise<void> {
+  const delegator = abilityDelegatorRegistry.getAbilityDelegator();
+  const want: Want = {
+    bundleName: BUNDLE_NAME,
+    abilityName: 'EntryAbility',
+    moduleName: 'entry'
+  };
+  await delegator.startAbility(want);
+}
+
+export default function youshuUiTest() {
+  describe('YoushuUiSmoke', () => {
+    it('opensHomeAndSettings', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+
+      const settings = await waitForText(driver, '设置', 5000);
+      expect(settings !== null).assertTrue();
+      if (settings === null) {
+        return;
+      }
+      await settings.click();
+
+      const protection = await waitForText(driver, '访问保护', 3000);
+      expect(protection !== null).assertTrue();
+      await driver.pressBack();
+
+      const backHome = await waitForText(driver, '设置', 3000);
+      expect(backHome !== null).assertTrue();
+    });
+
+    it('opensAddTokenMethods', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+
+      let add = await waitForText(driver, '添加令牌', 3000);
+      if (add === null) {
+        const library = await waitForText(driver, '令牌库', 3000);
+        expect(library !== null).assertTrue();
+        if (library === null) {
+          return;
+        }
+        await library.click();
+        add = await waitForText(driver, '添加', 3000);
+      }
+
+      expect(add !== null).assertTrue();
+      if (add === null) {
+        return;
+      }
+      await add.click();
+
+      const manual = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manual !== null).assertTrue();
+      const scan = await waitForText(driver, '扫描二维码', 3000);
+      expect(scan !== null).assertTrue();
+    });
+
+    it('addsAndDeletesManualToken', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
+
+      let add = await waitForText(driver, '添加令牌', 3000);
+      if (add === null) {
+        const library = await waitForText(driver, '令牌库', 3000);
+        expect(library !== null).assertTrue();
+        if (library === null) {
+          return;
+        }
+        await library.click();
+        add = await waitForText(driver, '添加', 3000);
+      }
+      expect(add !== null).assertTrue();
+      if (add === null) {
+        return;
+      }
+      await add.click();
+
+      const manual = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manual !== null).assertTrue();
+      if (manual === null) {
+        return;
+      }
+      await manual.click();
+      await driver.delayMs(500);
+
+      const issuer = await waitForId(driver, 'manualIssuer', 3000);
+      const name = await waitForId(driver, 'manualName', 3000);
+      const secret = await waitForId(driver, 'manualSecret', 3000);
+      expect(issuer !== null).assertTrue();
+      expect(name !== null).assertTrue();
+      expect(secret !== null).assertTrue();
+      if (issuer === null || name === null || secret === null) {
+        return;
+      }
+
+      const tokenName = `UI Token ${Date.now()}`;
+      await issuer.click();
+      await issuer.inputText('UI Test');
+      await name.click();
+      await name.inputText(tokenName);
+      await secret.click();
+      await secret.inputText('JBSWY3DPEHPK3PXP');
+      await driver.pressBack();
+      await driver.delayMs(400);
+
+      const submit = await waitForText(driver, '继续', 3000);
+      expect(submit !== null).assertTrue();
+      if (submit === null) {
+        return;
+      }
+      await submit.click();
+      await driver.delayMs(1800);
+
+      const saved = await waitForText(driver, tokenName, 3000);
+      expect(saved !== null).assertTrue();
+      const copy = await waitForText(driver, '复制验证码', 3000);
+      expect(copy !== null).assertTrue();
+      if (saved === null) {
+        return;
+      }
+
+      const libraryButton = await waitForText(driver, '令牌库', 3000);
+      expect(libraryButton !== null).assertTrue();
+      if (libraryButton === null) {
+        return;
+      }
+      await libraryButton.click();
+      const listed = await waitForText(driver, tokenName, 3000);
+      expect(listed !== null).assertTrue();
+      if (listed === null) {
+        return;
+      }
+      await listed.click();
+
+      const deleteButton = await waitForText(driver, '删除令牌', 3000);
+      expect(deleteButton !== null).assertTrue();
+      if (deleteButton === null) {
+        return;
+      }
+      await deleteButton.click();
+      const confirmDelete = await waitForText(driver, '删除', 3000);
+      expect(confirmDelete !== null).assertTrue();
+      if (confirmDelete === null) {
+        return;
+      }
+      await confirmDelete.click();
+      await driver.delayMs(1000);
+      expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
+      await driver.pressBack();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
+    });
+  });
+}
