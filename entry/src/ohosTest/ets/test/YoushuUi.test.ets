@@ -281,5 +281,94 @@ export default function youshuUiTest() {
       await driver.delayMs(800);
       expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
     });
+
+    it('addsAndDeletesOtpAuthLinkToken', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
+
+      const add = await waitForText(driver, '添加令牌', 3000);
+      expect(add !== null).assertTrue();
+      if (add === null) {
+        return;
+      }
+      await add.click();
+      const manual = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manual !== null).assertTrue();
+      if (manual === null) {
+        return;
+      }
+      await manual.click();
+      await driver.delayMs(500);
+
+      const secret = await waitForId(driver, 'manualSecret', 3000);
+      expect(secret !== null).assertTrue();
+      if (secret === null) {
+        return;
+      }
+      const tokenName = `UI Link ${Date.now()}`;
+      const encodedName = tokenName.replace(' ', '%20');
+      const uri = `otpauth://totp/UI%20Custom:${encodedName}?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=8&period=60`;
+      await secret.click();
+      await secret.inputText(uri);
+      await driver.pressBack();
+      await driver.delayMs(400);
+
+      const submit = await waitForText(driver, '继续', 3000);
+      expect(submit !== null).assertTrue();
+      if (submit === null) {
+        return;
+      }
+      await submit.click();
+      await driver.delayMs(800);
+
+      expect(await waitForText(driver, '确认导入', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, `UI Custom · ${tokenName}`, 3000) !== null).assertTrue();
+      const importButton = await waitForText(driver, '导入 1 枚令牌', 3000);
+      expect(importButton !== null).assertTrue();
+      if (importButton === null) {
+        return;
+      }
+      await importButton.click();
+      await driver.delayMs(1800);
+      expect(await waitForText(driver, tokenName, 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'TOTP · 60 秒周期', 3000) !== null).assertTrue();
+
+      const libraryButton = await waitForText(driver, '令牌库', 3000);
+      expect(libraryButton !== null).assertTrue();
+      if (libraryButton === null) {
+        return;
+      }
+      await libraryButton.click();
+      const listed = await waitForText(driver, tokenName, 3000);
+      expect(listed !== null).assertTrue();
+      if (listed === null) {
+        return;
+      }
+      await listed.click();
+
+      expect(await waitForText(driver, 'SHA256', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '8 位', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '60 秒', 3000) !== null).assertTrue();
+
+      const deleteButton = await waitForText(driver, '删除令牌', 3000);
+      expect(deleteButton !== null).assertTrue();
+      if (deleteButton === null) {
+        return;
+      }
+      await deleteButton.click();
+      const confirmDelete = await waitForText(driver, '删除', 3000);
+      expect(confirmDelete !== null).assertTrue();
+      if (confirmDelete === null) {
+        return;
+      }
+      await confirmDelete.click();
+      await driver.delayMs(1000);
+      expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
+      await driver.pressBack();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
+    });
   });
 }
