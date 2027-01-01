@@ -1708,6 +1708,7 @@ struct Index {
         .placeholderColor($r('app.color.muted'))
         .textFont({ size: 14 })
         .accessibilityText('搜索服务商或名称')
+        .id('tokenSearch')
         .responseRegion({ x: 0, y: -3, width: '100%', height: 48 })
         .onChange((value: string) => this.searchText = value)
       Button('添加')

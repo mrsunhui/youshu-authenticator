@@ -140,6 +140,22 @@ export default function youshuUiTest() {
       expect(manual !== null).assertTrue();
       const scan = await waitForText(driver, '扫描二维码', 3000);
       expect(scan !== null).assertTrue();
+
+      const migration = await waitForText(driver, 'Google Authenticator 迁移', 3000);
+      expect(migration !== null).assertTrue();
+      if (migration === null) {
+        return;
+      }
+      await migration.click();
+      expect(await waitForText(driver, 'Google 迁移', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '扫描迁移二维码', 3000) !== null).assertTrue();
+      const homeButton = await waitForText(driver, '完成，返回首页', 3000);
+      expect(homeButton !== null).assertTrue();
+      if (homeButton === null) {
+        return;
+      }
+      await homeButton.click();
+      expect(await waitForText(driver, 'TOTP · 本地令牌库', 3000) !== null).assertTrue();
     });
 
     it('addsAndDeletesManualToken', 0, async () => {
@@ -216,6 +232,24 @@ export default function youshuUiTest() {
         return;
       }
       await libraryButton.click();
+
+      const search = await waitForId(driver, 'tokenSearch', 3000);
+      expect(search !== null).assertTrue();
+      if (search === null) {
+        return;
+      }
+      await search.click();
+      await search.inputText('zzzz-no-match');
+      expect(await waitForText(driver, '没有匹配的令牌。', 3000) !== null).assertTrue();
+      await driver.pressBack();
+      await driver.delayMs(500);
+      const clearSearch = await waitForId(driver, '__SearchField__CancelButton__tokenSearch', 3000);
+      expect(clearSearch !== null).assertTrue();
+      if (clearSearch === null) {
+        return;
+      }
+      await clearSearch.click();
+      expect(await waitForText(driver, '全部令牌', 3000) !== null).assertTrue();
       const listed = await waitForText(driver, tokenName, 3000);
       expect(listed !== null).assertTrue();
       if (listed === null) {
