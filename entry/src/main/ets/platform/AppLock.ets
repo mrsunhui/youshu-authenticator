@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { userAuth } from '@kit.UserAuthenticationKit';
 
@@ -60,7 +61,11 @@ function isAuthTypeAvailable(type: userAuth.UserAuthType, level: userAuth.AuthTr
   try {
     userAuth.getAvailableStatus(type, level);
     return true;
-  } catch (_) {
+  } catch (error) {
+    const failure = error as BusinessError;
+    hilog.debug(0x0000, 'YoushuAuth',
+      'Authentication capability unavailable: type=%{public}d level=%{public}d code=%{public}d message=%{public}s',
+      type, level, failure.code, failure.message);
     return false;
   }
 }
@@ -130,7 +135,11 @@ export async function authenticateDevice(title: string): Promise<DeviceAuthResul
   let challenge: Uint8Array;
   try {
     challenge = (await cryptoFramework.createRandom().generateRandom(CHALLENGE_BYTES)).data;
-  } catch (_) {
+  } catch (error) {
+    const failure = error as BusinessError;
+    hilog.error(0x0000, 'YoushuAuth',
+      'Authentication challenge generation failed: code=%{public}d, message=%{public}s',
+      failure.code, failure.message);
     return { success: false, message: '暂时无法发起身份验证，请重试。' };
   }
 
@@ -162,13 +171,21 @@ export async function authenticateDevice(title: string): Promise<DeviceAuthResul
       try {
         instance.start();
       } catch (error) {
+        const failure = error as BusinessError;
+        hilog.warn(0x0000, 'YoushuAuth',
+          'Authentication prompt failed to start: code=%{public}d, message=%{public}s',
+          failure.code, failure.message);
         if (!settled) {
           settled = true;
-          resolve(startError(error as BusinessError));
+          resolve(startError(failure));
         }
       }
     });
   } catch (error) {
-    return startError(error as BusinessError);
+    const failure = error as BusinessError;
+    hilog.warn(0x0000, 'YoushuAuth',
+      'Authentication failed before prompt start: code=%{public}d, message=%{public}s',
+      failure.code, failure.message);
+    return startError(failure);
   }
 }

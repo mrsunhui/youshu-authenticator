@@ -1,6 +1,7 @@
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import { deviceInfo, pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo, pasteboard } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { TotpAlgorithm } from '../core/Otp';
 
 export const CLIPBOARD_CLEAR_SECONDS = 60;
@@ -51,8 +52,11 @@ async function clearClipboardIfUnchanged(): Promise<void> {
       return;
     }
     await systemPasteboard.clearData();
-  } catch (_) {
+  } catch (error) {
     // The clipboard may be busy or inaccessible; never overwrite a copy we cannot verify.
+    const failure = error as BusinessError;
+    hilog.warn(0x0000, 'YoushuAuth', 'Clipboard auto-clear failed: code=%{public}d, message=%{public}s',
+      failure.code, failure.message);
   } finally {
     if (clipboardGuard === guard) {
       clearClipboardGuard();
@@ -74,7 +78,11 @@ export async function copyToClipboard(code: string): Promise<boolean> {
   let baseline: number;
   try {
     baseline = systemPasteboard.getChangeCount();
-  } catch (_) {
+  } catch (error) {
+    const failure = error as BusinessError;
+    hilog.warn(0x0000, 'YoushuAuth',
+      'Clipboard change count unavailable; auto-clear disabled: code=%{public}d, message=%{public}s',
+      failure.code, failure.message);
     return false;
   }
   const guard: ClipboardGuard = {

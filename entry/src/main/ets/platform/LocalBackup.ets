@@ -3,6 +3,8 @@ import { preferences } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { parseBackupAccounts } from '../core/Backup';
 import { OtpInputError } from '../core/Otp';
 import type { TotpAccount } from '../core/Otp';
@@ -117,7 +119,11 @@ export async function decryptBackup(bytes: Uint8Array, password: string): Promis
     const cipher = cryptoFramework.createCipher('AES256|GCM|NoPadding');
     await cipher.init(cryptoFramework.CryptoMode.DECRYPT_MODE, key, gcmParams(header, bytes.subarray(tagStart)));
     plaintext = await cipher.doFinal({ data: bytes.subarray(HEADER_BYTES, tagStart) });
-  } catch (_) {
+  } catch (error) {
+    const failure = error as BusinessError;
+    hilog.info(0x0000, 'YoushuAuth',
+      'Backup decryption failed in crypto: code=%{public}d, message=%{public}s',
+      failure.code, failure.message);
     throw new OtpInputError('无法解密备份。请检查密码，或确认文件是否完整。');
   }
   try {
