@@ -3,6 +3,8 @@ import type { Want } from '@kit.AbilityKit';
 import { describe, expect, it } from '@ohos/hypium';
 
 const BUNDLE_NAME = 'cn.sh.youshu.authenticator';
+const BACKUP_FIXTURE_NAME = 'youshu-ui-import.ys2fa';
+const BACKUP_FIXTURE_PASSWORD = 'YoushuTestBackup2027';
 
 async function waitForText(driver: Driver, text: string, timeoutMs: number): Promise<Component | null> {
   const deadline = Date.now() + timeoutMs;
@@ -369,6 +371,116 @@ export default function youshuUiTest() {
       await driver.pressBack();
       await driver.delayMs(800);
       expect(await waitForText(driver, tokenName, 800)).assertEqual(null);
+    });
+
+    it('importsEncryptedBackupAndDeletesToken', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
+
+      const settings = await waitForText(driver, '设置', 5000);
+      expect(settings !== null).assertTrue();
+      if (settings === null) {
+        return;
+      }
+      await settings.click();
+
+      const importEntry = await waitForText(driver, '导入本地备份', 3000);
+      expect(importEntry !== null).assertTrue();
+      if (importEntry === null) {
+        return;
+      }
+      await importEntry.click();
+
+      const choose = await waitForText(driver, '选择备份文件', 3000);
+      expect(choose !== null).assertTrue();
+      if (choose === null) {
+        return;
+      }
+      await choose.click();
+
+      const downloads = await waitForText(driver, '下载', 5000);
+      expect(downloads !== null).assertTrue();
+      if (downloads === null) {
+        return;
+      }
+      await downloads.click();
+      const fixture = await waitForText(driver, BACKUP_FIXTURE_NAME, 5000);
+      expect(fixture !== null).assertTrue();
+      if (fixture === null) {
+        return;
+      }
+      await fixture.click();
+      expect(await waitForText(driver, '已选 1/1', 3000) !== null).assertTrue();
+      const done = await waitForText(driver, '完成', 3000);
+      expect(done !== null).assertTrue();
+      if (done === null) {
+        return;
+      }
+      await done.click();
+
+      const password = await waitForId(driver, 'backupPassword', 5000);
+      expect(password !== null).assertTrue();
+      if (password === null) {
+        return;
+      }
+      await password.click();
+      await password.inputText(BACKUP_FIXTURE_PASSWORD);
+      await driver.pressBack();
+      await driver.delayMs(400);
+      const decrypt = await waitForText(driver, '解密并继续', 3000);
+      expect(decrypt !== null).assertTrue();
+      if (decrypt === null) {
+        return;
+      }
+      await decrypt.click();
+      await driver.delayMs(800);
+
+      expect(await waitForText(driver, '确认导入', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'UI Backup · Imported Token', 3000) !== null).assertTrue();
+      const importButton = await waitForText(driver, '导入 1 枚令牌', 3000);
+      expect(importButton !== null).assertTrue();
+      if (importButton === null) {
+        return;
+      }
+      await importButton.click();
+      await driver.delayMs(1800);
+      expect(await waitForText(driver, 'Imported Token', 3000) !== null).assertTrue();
+
+      const libraryButton = await waitForText(driver, '令牌库', 3000);
+      expect(libraryButton !== null).assertTrue();
+      if (libraryButton === null) {
+        return;
+      }
+      await libraryButton.click();
+      const listed = await waitForText(driver, 'Imported Token', 3000);
+      expect(listed !== null).assertTrue();
+      if (listed === null) {
+        return;
+      }
+      await listed.click();
+      expect(await waitForText(driver, 'SHA1', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '6 位', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '30 秒', 3000) !== null).assertTrue();
+
+      const deleteButton = await waitForText(driver, '删除令牌', 3000);
+      expect(deleteButton !== null).assertTrue();
+      if (deleteButton === null) {
+        return;
+      }
+      await deleteButton.click();
+      const confirmDelete = await waitForText(driver, '删除', 3000);
+      expect(confirmDelete !== null).assertTrue();
+      if (confirmDelete === null) {
+        return;
+      }
+      await confirmDelete.click();
+      await driver.delayMs(1000);
+      expect(await waitForText(driver, 'Imported Token', 800)).assertEqual(null);
+      await driver.pressBack();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, 'Imported Token', 800)).assertEqual(null);
     });
   });
 }

@@ -2184,6 +2184,7 @@ struct Index {
         TextInput({ placeholder: '备份密码', text: this.backupPassword })
           .inputShape()
           .type(InputType.Password)
+          .id('backupPassword')
           .maxLength(128)
           .accessibilityText('备份密码')
           .enabled(!this.isBusy)
