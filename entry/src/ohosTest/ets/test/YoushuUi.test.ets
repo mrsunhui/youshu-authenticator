@@ -1,4 +1,4 @@
-import { abilityDelegatorRegistry, Component, Driver, ON } from '@kit.TestKit';
+import { abilityDelegatorRegistry, Component, Driver, MatchPattern, ON } from '@kit.TestKit';
 import type { Want } from '@kit.AbilityKit';
 import { describe, expect, it } from '@ohos/hypium';
 
@@ -24,6 +24,21 @@ async function waitForId(driver: Driver, id: string, timeoutMs: number): Promise
   while (Date.now() < deadline) {
     try {
       const component = await driver.findComponent(ON.id(id));
+      if (component) {
+        return component;
+      }
+    } catch (_) {
+    }
+    await driver.delayMs(200);
+  }
+  return null;
+}
+
+async function waitForTextContaining(driver: Driver, text: string, timeoutMs: number): Promise<Component | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const component = await driver.findComponent(ON.text(text, MatchPattern.CONTAINS));
       if (component) {
         return component;
       }
@@ -62,6 +77,7 @@ export default function youshuUiTest() {
       await launchApp();
       const driver = Driver.create();
       await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
 
       const settings = await waitForText(driver, '设置', 5000);
       expect(settings !== null).assertTrue();
@@ -72,6 +88,25 @@ export default function youshuUiTest() {
 
       const protection = await waitForText(driver, '访问保护', 3000);
       expect(protection !== null).assertTrue();
+
+      const lightBefore = await waitForText(driver, '当前使用浅色界面', 1000);
+      const darkBefore = await waitForText(driver, '当前使用深色界面', 1000);
+      expect(lightBefore !== null || darkBefore !== null).assertTrue();
+      const wasLight = lightBefore !== null;
+      const targetThemeButton = await waitForText(driver, wasLight ? '深色' : '浅色', 3000);
+      expect(targetThemeButton !== null).assertTrue();
+      if (targetThemeButton !== null) {
+        await targetThemeButton.click();
+        const switched = await waitForText(driver, wasLight ? '当前使用深色界面' : '当前使用浅色界面', 3000);
+        expect(switched !== null).assertTrue();
+      }
+      const restoreThemeButton = await waitForText(driver, wasLight ? '浅色' : '深色', 3000);
+      expect(restoreThemeButton !== null).assertTrue();
+      if (restoreThemeButton !== null) {
+        await restoreThemeButton.click();
+        const restored = await waitForText(driver, wasLight ? '当前使用浅色界面' : '当前使用深色界面', 3000);
+        expect(restored !== null).assertTrue();
+      }
       await driver.pressBack();
 
       const backHome = await waitForText(driver, '设置', 3000);
@@ -82,6 +117,7 @@ export default function youshuUiTest() {
       await launchApp();
       const driver = Driver.create();
       await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
 
       let add = await waitForText(driver, '添加令牌', 3000);
       if (add === null) {
@@ -168,6 +204,8 @@ export default function youshuUiTest() {
       expect(saved !== null).assertTrue();
       const copy = await waitForText(driver, '复制验证码', 3000);
       expect(copy !== null).assertTrue();
+      const backupReminder = await waitForTextContaining(driver, '建议前往设置导出加密备份', 3000);
+      expect(backupReminder !== null).assertTrue();
       if (saved === null) {
         return;
       }
@@ -184,6 +222,12 @@ export default function youshuUiTest() {
         return;
       }
       await listed.click();
+
+      expect(await waitForText(driver, '令牌详情', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'TOTP', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'SHA1', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '6 位', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '30 秒', 3000) !== null).assertTrue();
 
       const deleteButton = await waitForText(driver, '删除令牌', 3000);
       expect(deleteButton !== null).assertTrue();

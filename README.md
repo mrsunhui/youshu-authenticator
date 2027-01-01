@@ -67,7 +67,7 @@ node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --t
 
 ## UI 自动化测试
 
-`entry/src/ohosTest` 使用官方测试框架 `@ohos/hypium`（Apache-2.0，仅开发依赖，不进入发布包）。当前包含三条真机 UI 流程测试：进入设置页、进入添加令牌页，以及通过手动输入添加令牌后从令牌详情删除。
+`entry/src/ohosTest` 使用官方测试框架 `@ohos/hypium`（Apache-2.0，仅开发依赖，不进入发布包）。当前包含三条真机 UI 流程测试：进入设置页并验证明暗主题往返切换与恢复、进入添加令牌页，以及通过手动输入添加令牌（校验首次备份提醒和令牌详情中的算法、位数、周期）后从令牌详情删除。
 
 测试设备需保持解锁、已完成首次引导、临时关闭应用锁，并使用空的令牌库；系统身份验证面板不由 UI 测试自动处理。在项目根目录执行：
 
