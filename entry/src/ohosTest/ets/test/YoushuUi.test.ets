@@ -96,7 +96,7 @@ async function waitForTextContaining(driver: Driver, text: string, timeoutMs: nu
 async function ensureHome(driver: Driver): Promise<boolean> {
   // A cold start can still be loading security settings; do not back out of the app too early.
   for (let attempt = 0; attempt < 4; attempt++) {
-    const marker = await waitForText(driver, 'TOTP · 本地令牌库', attempt === 0 ? 8000 : 3000);
+    const marker = await waitForText(driver, '离线验证器', attempt === 0 ? 8000 : 3000);
     if (marker !== null) {
       return true;
     }
@@ -200,7 +200,7 @@ export default function youshuUiTest() {
         return;
       }
       await homeButton.click();
-      expect(await waitForText(driver, 'TOTP · 本地令牌库', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '离线验证器', 3000) !== null).assertTrue();
     });
 
     it('addsAndDeletesManualToken', 0, async () => {

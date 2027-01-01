@@ -1380,7 +1380,7 @@ struct Index {
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.ink'))
-        Text('离线 TOTP 验证器')
+        Text('离线验证器')
           .fontSize(14)
           .fontColor($r('app.color.muted'))
       }
@@ -1553,7 +1553,7 @@ struct Index {
             .fontColor($r('app.color.ink'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('TOTP · 本地令牌库')
+          Text('离线验证器')
             .fontFamily('monospace')
             .fontSize(10)
             .fontColor($r('app.color.muted'))
