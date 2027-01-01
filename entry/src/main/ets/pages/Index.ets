@@ -21,6 +21,9 @@ import {
   decryptBackup, loadLastBackupAt, persistLastBackupAt, saveBackup, selectBackup
 } from '../platform/LocalBackup';
 import { SettingsScreen } from '../components/SettingsScreen';
+import { FeedbackBanner } from '../components/FeedbackBanner';
+import { PageHeader } from '../components/PageHeader';
+import { SectionLabel } from '../components/SectionLabel';
 
 const SCAN_CANCELLED_CODE = 1000500002;
 const PRIVACY_NOT_CONFIGURED_CODE = 1006700003;
@@ -1116,71 +1119,14 @@ struct Index {
 
   @Builder
   private feedback() {
-    if (this.error.length > 0) {
-      Row({ space: 8 }) {
-        Text('!')
-          .fontFamily('monospace')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.danger'))
-        Text(this.error)
-          .fontSize(13)
-          .lineHeight(20)
-          .fontColor($r('app.color.danger'))
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 10, right: 10, top: 9, bottom: 9 })
-      .backgroundColor($r('app.color.surface'))
-      .border({ width: 1, color: $r('app.color.danger') })
-      .borderRadius(12)
-    }
-    if (this.notice.length > 0) {
-      Row({ space: 8 }) {
-        Text('i')
-          .fontFamily('monospace')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.accent_text'))
-        Text(this.notice)
-          .fontSize(13)
-          .lineHeight(20)
-          .fontColor($r('app.color.accent_text'))
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 10, right: 10, top: 9, bottom: 9 })
-      .backgroundColor($r('app.color.surface'))
-      .border({ width: 1, color: $r('app.color.accent') })
-      .borderRadius(12)
+    if (this.error.length > 0 || this.notice.length > 0) {
+      FeedbackBanner({ error: this.error, notice: this.notice })
     }
   }
 
   @Builder
   private pageHeader(title: string) {
-    Row({ space: 10 }) {
-      Button('返回')
-        .buttonShape($r('app.color.accent_soft'), $r('app.color.accent_text'), 36)
-        .enabled(!this.isBusy)
-        .accessibilityText('返回')
-        .onClick(() => this.goBack())
-      Text(title)
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
-        .layoutWeight(1)
-    }
-    .width('100%')
-  }
-
-  @Builder
-  private sectionLabel(title: string) {
-    Text(title)
-      .fontSize(11)
-      .fontWeight(FontWeight.Medium)
-      .fontColor($r('app.color.muted'))
-      .letterSpacing(1.3)
-      .width('100%')
+    PageHeader({ title: title, isBusy: this.isBusy, onBack: () => { this.goBack(); } })
   }
 
   @Builder
@@ -1784,7 +1730,7 @@ struct Index {
         .fontSize(14)
         .fontColor($r('app.color.muted'))
     } else {
-      this.sectionLabel('全部令牌')
+      SectionLabel({ title: '全部令牌' })
       if (this.visibleRows().length === 0) {
         Text('没有匹配的令牌。')
           .fontSize(14)

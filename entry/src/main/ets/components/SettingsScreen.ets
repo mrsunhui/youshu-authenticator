@@ -1,3 +1,7 @@
+import { FeedbackBanner } from './FeedbackBanner';
+import { PageHeader } from './PageHeader';
+import { SectionLabel } from './SectionLabel';
+
 interface AutoLockOption {
   label: string;
   seconds: number;
@@ -70,79 +74,9 @@ export struct SettingsScreen {
 
   @Builder
   private feedback() {
-    if (this.error.length > 0) {
-      Row({ space: 8 }) {
-        Text('!')
-          .fontFamily('monospace')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.danger'))
-        Text(this.error)
-          .fontSize(13)
-          .lineHeight(20)
-          .fontColor($r('app.color.danger'))
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 10, right: 10, top: 9, bottom: 9 })
-      .backgroundColor($r('app.color.surface'))
-      .border({ width: 1, color: $r('app.color.danger') })
-      .borderRadius(12)
+    if (this.error.length > 0 || this.notice.length > 0) {
+      FeedbackBanner({ error: this.error, notice: this.notice })
     }
-    if (this.notice.length > 0) {
-      Row({ space: 8 }) {
-        Text('i')
-          .fontFamily('monospace')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.accent_text'))
-        Text(this.notice)
-          .fontSize(13)
-          .lineHeight(20)
-          .fontColor($r('app.color.accent_text'))
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 10, right: 10, top: 9, bottom: 9 })
-      .backgroundColor($r('app.color.surface'))
-      .border({ width: 1, color: $r('app.color.accent') })
-      .borderRadius(12)
-    }
-  }
-
-  @Builder
-  private pageHeader(title: string) {
-    Row({ space: 10 }) {
-      Button('返回')
-        .type(ButtonType.Normal)
-        .borderRadius(10)
-        .height(36)
-        .backgroundColor($r('app.color.accent_soft'))
-        .fontColor($r('app.color.accent_text'))
-        .fontSize(14)
-        .fontWeight(FontWeight.Medium)
-        .padding({ left: 14, right: 14 })
-        .responseRegion({ x: 0, y: -6, width: '100%', height: 48 })
-        .enabled(!this.isBusy)
-        .accessibilityText('返回')
-        .onClick(() => this.onBack())
-      Text(title)
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
-        .layoutWeight(1)
-    }
-    .width('100%')
-  }
-
-  @Builder
-  private sectionLabel(title: string) {
-    Text(title)
-      .fontSize(11)
-      .fontWeight(FontWeight.Medium)
-      .fontColor($r('app.color.muted'))
-      .letterSpacing(1.3)
-      .width('100%')
   }
 
   @Builder
@@ -182,10 +116,10 @@ export struct SettingsScreen {
 
   build() {
     Column({ space: 12 }) {
-      this.pageHeader('设置')
+      PageHeader({ title: '设置', isBusy: this.isBusy, onBack: () => { this.onBack(); } })
       this.feedback()
 
-      this.sectionLabel('外观')
+      SectionLabel({ title: '外观' })
       Column({ space: 10 }) {
         Row({ space: 8 }) {
           Column({ space: 2 }) {
@@ -237,7 +171,7 @@ export struct SettingsScreen {
       }
       .settingsCard()
 
-      this.sectionLabel('访问保护')
+      SectionLabel({ title: '访问保护' })
       Column({ space: 10 }) {
         Row({ space: 10 }) {
           Column({ space: 2 }) {
@@ -303,7 +237,7 @@ export struct SettingsScreen {
       }
       .settingsCard()
 
-      this.sectionLabel('数据')
+      SectionLabel({ title: '数据' })
       Column() {
         this.settingsRow('导入本地备份', '选择 .ys2fa 加密备份恢复令牌', this.isLoaded,
           () => { this.onOpenBackupImport(); })
@@ -314,7 +248,7 @@ export struct SettingsScreen {
       }
       .settingsCard()
 
-      this.sectionLabel('隐私与安全')
+      SectionLabel({ title: '隐私与安全' })
       Column() {
         this.settingsRow('隐私政策', '查看华为托管的隐私声明', true, () => { this.onOpenPrivacyPolicy(); })
         Divider().color($r('app.color.border'))
