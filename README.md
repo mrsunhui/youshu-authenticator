@@ -8,7 +8,7 @@
 
 - 已具备：TOTP 生成（SHA-1/SHA-256/SHA-512，6/8 位，自定义周期）、二维码和手动密钥添加、Google Authenticator 迁移、密码加密的本地备份与恢复、HarmonyOS Asset Store 密钥存储、首次使用引导、系统身份验证应用锁、窗口隐私模式。
 - 待完成：导入导出等更多 UI 流程与自托管设备 CI、上架合规材料、独立安全评审。
-- 已使用 DevEco Studio 26.0.1 的 SDK 和 hvigor 完成 debug/release 的 APP 构建，并通过 14 项 Node 协议测试和 3 条真机 Hypium UI 流程测试；调试自动签名已配置（`.sign/` 不提交），已在 HarmonyOS 真机上验证主要交互流程，正式上架尚未完成。
+- 已使用 DevEco Studio 26.0.1 的 SDK 和 hvigor 完成 debug/release 的 APP 构建，并通过 19 项 Node 测试和 7 条真机 Hypium UI 流程测试；调试自动签名已配置（`.sign/` 不提交），已在 HarmonyOS 真机上验证主要交互流程，正式上架尚未完成。
 
 ## 功能
 
@@ -53,17 +53,17 @@
 
 DevEco 自动生成的签名配置保存在 `.sign/sign-config.json5`，其中包含签名密码，已加入 `.gitignore`。
 
-## 协议测试
+## Node 自动化测试
 
-在项目根目录使用 Node.js 22.15 或更高版本运行 TOTP、设置链接、迁移码和备份解析测试：
+在项目根目录使用 Node.js 22.15 或更高版本运行 TOTP、设置链接、迁移码、备份解析，以及认证信任级别和剪贴板策略测试：
 
 ```sh
-node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --test tests/otp.test.mjs tests/import.test.mjs
+node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --test tests/otp.test.mjs tests/import.test.mjs tests/policy.test.mjs
 ```
 
 参考 [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) 和 [Google Key URI Format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format)。
 
-`.github/workflows/ci.yml` 在 GitHub 推送和拉取请求时自动运行上述协议测试；公开仓库使用 GitHub 托管 runner。HarmonyOS 构建和真机 UI 测试无法运行在 GitHub 托管 runner 上，需要在安装 DevEco Studio、连接测试设备并配置自托管 runner 后单独接入。
+`.github/workflows/ci.yml` 在 GitHub 推送和拉取请求时自动运行上述 Node 测试；公开仓库使用 GitHub 托管 runner。HarmonyOS 构建和真机 UI 测试无法运行在 GitHub 托管 runner 上，需要在安装 DevEco Studio、连接测试设备并配置自托管 runner 后单独接入。
 
 ## UI 自动化测试
 

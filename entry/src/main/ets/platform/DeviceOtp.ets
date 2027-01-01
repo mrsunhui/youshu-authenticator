@@ -2,11 +2,11 @@ import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { BusinessError, deviceInfo, pasteboard } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { canAutoClearClipboard, isClipboardClearDue, shouldClearClipboard } from '../core/ClipboardPolicy';
 import { TotpAlgorithm } from '../core/Otp';
 
 export const CLIPBOARD_CLEAR_SECONDS = 60;
 const CLIPBOARD_CLEAR_DELAY_MS = CLIPBOARD_CLEAR_SECONDS * 1000;
-const CLIPBOARD_CHANGE_COUNT_API = 18;
 
 interface ClipboardGuard {
   baseline: number;
@@ -48,7 +48,7 @@ async function clearClipboardIfUnchanged(): Promise<void> {
   }
   try {
     const systemPasteboard = pasteboard.getSystemPasteboard();
-    if (systemPasteboard.getChangeCount() !== guard.baseline) {
+    if (!shouldClearClipboard(systemPasteboard.getChangeCount(), guard.baseline)) {
       return;
     }
     await systemPasteboard.clearData();
@@ -72,7 +72,7 @@ export async function copyToClipboard(code: string): Promise<boolean> {
   const systemPasteboard = pasteboard.getSystemPasteboard();
   await systemPasteboard.setData(data);
   clearClipboardGuard();
-  if (deviceInfo.sdkApiVersion < CLIPBOARD_CHANGE_COUNT_API) {
+  if (!canAutoClearClipboard(deviceInfo.sdkApiVersion)) {
     return false;
   }
   let baseline: number;
@@ -98,7 +98,7 @@ export async function copyToClipboard(code: string): Promise<boolean> {
 }
 
 export async function settleClipboardClear(): Promise<void> {
-  if (clipboardGuard === undefined || Date.now() < clipboardGuard.expiresAt) {
+  if (clipboardGuard === undefined || !isClipboardClearDue(clipboardGuard.expiresAt, Date.now())) {
     return;
   }
   await clearClipboardIfUnchanged();

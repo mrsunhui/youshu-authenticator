@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  protocol-tests:
+  node-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.15.0'
-      - name: Run protocol tests
-        run: node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --test tests/otp.test.mjs tests/import.test.mjs
+      - name: Run Node tests
+        run: node --disable-warning=ExperimentalWarning --import ./tests/arkts-loader.mjs --test tests/otp.test.mjs tests/import.test.mjs tests/policy.test.mjs

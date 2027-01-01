@@ -4,6 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { userAuth } from '@kit.UserAuthenticationKit';
+import { shouldUseStrongAuth } from '../core/AuthPolicy';
 
 export const DEFAULT_AUTO_LOCK_SECONDS = 30;
 const ALLOWED_AUTO_LOCK_SECONDS: number[] = [0, 30, 60, 300];
@@ -128,7 +129,7 @@ export async function authenticateDevice(title: string): Promise<DeviceAuthResul
   }
   const strongAuthTypes = availableAuthTypes(STRONG_AUTH_TRUST_LEVEL)
     .filter((type: userAuth.UserAuthType): boolean => standardAuthTypes.includes(type));
-  const useStrongAuth = strongAuthTypes.length === standardAuthTypes.length;
+  const useStrongAuth = shouldUseStrongAuth(standardAuthTypes, strongAuthTypes);
   const authTypes = useStrongAuth ? strongAuthTypes : standardAuthTypes;
   const authTrustLevel = useStrongAuth ? STRONG_AUTH_TRUST_LEVEL : STANDARD_AUTH_TRUST_LEVEL;
 
