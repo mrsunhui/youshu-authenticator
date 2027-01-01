@@ -21,6 +21,7 @@ import {
   decryptBackup, loadLastBackupAt, persistLastBackupAt, saveBackup, selectBackup
 } from '../platform/LocalBackup';
 import { SettingsScreen } from '../components/SettingsScreen';
+import { CardStyle } from '../components/CardStyle';
 import { FeedbackBanner } from '../components/FeedbackBanner';
 import { PageHeader } from '../components/PageHeader';
 import { SectionLabel } from '../components/SectionLabel';
@@ -86,15 +87,6 @@ function inputShape() {
   .responseRegion({ x: 0, y: -2, width: '100%', height: 48 })
 }
 
-@Styles
-function cardShape() {
-  .width('100%')
-  .padding(14)
-  .backgroundColor($r('app.color.surface'))
-  .border({ width: 1, color: $r('app.color.border') })
-  .borderRadius(16)
-}
-
 @Entry
 @Component
 struct Index {
@@ -137,6 +129,7 @@ struct Index {
   private manageId: string = '';
   private pendingScrollId: string = '';
   private pageScroller: Scroller = new Scroller();
+  private cardStyle: CardStyle = new CardStyle();
   private rowCache: Map<string, CodeRow> = new Map();
   private timerId: number = -1;
   private isPageVisible: boolean = false;
@@ -1748,7 +1741,7 @@ struct Index {
             .width('100%')
           }, (row: CodeRow): string => row.id)
         }
-        .cardShape()
+        .attributeModifier(this.cardStyle)
       }
     }
   }
@@ -1825,7 +1818,7 @@ struct Index {
           this.detailRow('刷新周期', `${row.period} 秒`)
         }
         .alignItems(HorizontalAlign.Start)
-        .cardShape()
+        .attributeModifier(this.cardStyle)
 
         Text('删除后将从本机安全存储中移除该令牌的密钥，服务端账户不受影响。请确认你仍持有恢复码或其他验证方式。')
           .fontSize(12)
@@ -1949,7 +1942,7 @@ struct Index {
         .fontColor($r('app.color.muted'))
     }
     .alignItems(HorizontalAlign.Start)
-    .cardShape()
+    .attributeModifier(this.cardStyle)
     this.feedback()
     Button('扫描迁移二维码')
       .buttonShape($r('app.color.primary_button'), $r('app.color.on_accent'), 44)
@@ -2007,7 +2000,7 @@ struct Index {
       }
     }
     .alignItems(HorizontalAlign.Start)
-    .cardShape()
+    .attributeModifier(this.cardStyle)
     this.feedback()
     if (exporting || this.hasBackupFile) {
       Button(exporting ? '选择保存位置' : '解密并继续')
@@ -2059,7 +2052,7 @@ struct Index {
         .onChange((value: string) => this.secretInput = value)
     }
     .alignItems(HorizontalAlign.Start)
-    .cardShape()
+    .attributeModifier(this.cardStyle)
     Text('手动输入密钥时使用 6 位验证码、每 30 秒刷新；设置链接会自动读取参数。')
       .fontSize(12)
       .lineHeight(18)
@@ -2101,7 +2094,7 @@ struct Index {
           .width('100%')
         }, (accountLabel: string, index: number): string => `${index}:${accountLabel}`)
       }
-      .cardShape()
+      .attributeModifier(this.cardStyle)
     }
     this.feedback()
     if (this.reviewLabels.length > 0) {

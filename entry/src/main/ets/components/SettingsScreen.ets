@@ -1,3 +1,4 @@
+import { CardStyle } from './CardStyle';
 import { FeedbackBanner } from './FeedbackBanner';
 import { PageHeader } from './PageHeader';
 import { SectionLabel } from './SectionLabel';
@@ -14,15 +15,6 @@ const AUTO_LOCK_OPTIONS: AutoLockOption[] = [
   { label: '5 分钟', seconds: 300 }
 ];
 
-@Styles
-function settingsCard() {
-  .width('100%')
-  .padding(14)
-  .backgroundColor($r('app.color.surface'))
-  .border({ width: 1, color: $r('app.color.border') })
-  .borderRadius(16)
-}
-
 @Component
 export struct SettingsScreen {
   @Prop isDark: boolean = false;
@@ -37,6 +29,7 @@ export struct SettingsScreen {
   @Prop lastBackupAt: number = 0;
   @Prop error: string = '';
   @Prop notice: string = '';
+  private cardStyle: CardStyle = new CardStyle();
 
   onBack: () => void = () => {};
   onSetTheme: (dark: boolean) => void = () => {};
@@ -169,7 +162,7 @@ export struct SettingsScreen {
         }
         .width('100%')
       }
-      .settingsCard()
+      .attributeModifier(this.cardStyle)
 
       SectionLabel({ title: '访问保护' })
       Column({ space: 10 }) {
@@ -235,7 +228,7 @@ export struct SettingsScreen {
         .alignItems(HorizontalAlign.Start)
         .opacity(this.appLockEnabled ? 1 : 0.45)
       }
-      .settingsCard()
+      .attributeModifier(this.cardStyle)
 
       SectionLabel({ title: '数据' })
       Column() {
@@ -246,7 +239,7 @@ export struct SettingsScreen {
           this.isLoaded && this.hasAccounts && !this.isAuthenticating,
           () => { this.onOpenBackupExport(); })
       }
-      .settingsCard()
+      .attributeModifier(this.cardStyle)
 
       SectionLabel({ title: '隐私与安全' })
       Column() {
@@ -255,7 +248,7 @@ export struct SettingsScreen {
         this.settingsRow('撤回隐私同意', '撤回后退出应用，本机令牌会保留', true,
           () => { this.onConfirmPrivacyWithdrawal(); })
       }
-      .settingsCard()
+      .attributeModifier(this.cardStyle)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
