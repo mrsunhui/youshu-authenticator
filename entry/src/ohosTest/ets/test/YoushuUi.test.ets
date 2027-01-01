@@ -22,6 +22,47 @@ async function waitForText(driver: Driver, text: string, timeoutMs: number): Pro
   return null;
 }
 
+async function waitForEnabledText(driver: Driver, text: string, timeoutMs: number): Promise<Component | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const component = await driver.findComponent(ON.text(text));
+      if (component) {
+        const enabled = await component.isEnabled();
+        if (enabled) {
+          return component;
+        }
+      }
+    } catch (_) {
+    }
+    await driver.delayMs(200);
+  }
+  return null;
+}
+
+// The system file picker can swallow the first focus tap after it closes; retry until the form accepts the password.
+async function fillBackupPassword(driver: Driver, password: string): Promise<Component | null> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await driver.delayMs(attempt === 0 ? 500 : 300);
+    const field = await waitForId(driver, 'backupPassword', 3000);
+    if (field === null) {
+      return null;
+    }
+    try {
+      await field.click();
+      await driver.delayMs(250);
+      await field.inputText(password);
+    } catch (_) {
+      continue;
+    }
+    const decrypt = await waitForEnabledText(driver, '解密并继续', 2000);
+    if (decrypt !== null) {
+      return decrypt;
+    }
+  }
+  return null;
+}
+
 async function waitForId(driver: Driver, id: string, timeoutMs: number): Promise<Component | null> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -53,8 +94,9 @@ async function waitForTextContaining(driver: Driver, text: string, timeoutMs: nu
 }
 
 async function ensureHome(driver: Driver): Promise<boolean> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const marker = await waitForText(driver, 'TOTP · 本地令牌库', 1500);
+  // A cold start can still be loading security settings; do not back out of the app too early.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const marker = await waitForText(driver, 'TOTP · 本地令牌库', attempt === 0 ? 8000 : 3000);
     if (marker !== null) {
       return true;
     }
@@ -360,7 +402,7 @@ export default function youshuUiTest() {
       }
       const tokenName = `UI Link ${Date.now()}`;
       const encodedName = tokenName.replace(' ', '%20');
-      const uri = `otpauth://totp/UI%20Custom:${encodedName}?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=8&period=60`;
+      const uri = `otpauth://totp/UI%20Custom:${encodedName}?secret=JBSWY3DPEHPK3PXP&algorithm=SHA512&digits=8&period=60`;
       await secret.click();
       await secret.inputText(uri);
       await driver.pressBack();
@@ -399,7 +441,7 @@ export default function youshuUiTest() {
       }
       await listed.click();
 
-      expect(await waitForText(driver, 'SHA256', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'SHA512', 3000) !== null).assertTrue();
       expect(await waitForText(driver, '8 位', 3000) !== null).assertTrue();
       expect(await waitForText(driver, '60 秒', 3000) !== null).assertTrue();
 
@@ -469,14 +511,7 @@ export default function youshuUiTest() {
       }
       await done.click();
 
-      const password = await waitForId(driver, 'backupPassword', 5000);
-      expect(password !== null).assertTrue();
-      if (password === null) {
-        return;
-      }
-      await password.click();
-      await password.inputText('WrongBackupPassword2027');
-      const firstDecrypt = await waitForText(driver, '解密并继续', 3000);
+      const firstDecrypt = await fillBackupPassword(driver, 'WrongBackupPassword2027');
       expect(firstDecrypt !== null).assertTrue();
       if (firstDecrypt === null) {
         return;
@@ -484,14 +519,7 @@ export default function youshuUiTest() {
       await firstDecrypt.click();
       expect(await waitForText(driver, '无法解密备份。请检查密码，或确认文件是否完整。', 5000) !== null).assertTrue();
 
-      const retryPassword = await waitForId(driver, 'backupPassword', 3000);
-      expect(retryPassword !== null).assertTrue();
-      if (retryPassword === null) {
-        return;
-      }
-      await retryPassword.click();
-      await retryPassword.inputText(BACKUP_FIXTURE_PASSWORD);
-      const decrypt = await waitForText(driver, '解密并继续', 3000);
+      const decrypt = await fillBackupPassword(driver, BACKUP_FIXTURE_PASSWORD);
       expect(decrypt !== null).assertTrue();
       if (decrypt === null) {
         return;
@@ -588,6 +616,24 @@ export default function youshuUiTest() {
       await submit.click();
       await driver.delayMs(800);
       expect(await waitForText(driver, '请输入有效的 Base32 设置密钥。', 3000) !== null).assertTrue();
+
+      const hotpSecret = await waitForId(driver, 'manualSecret', 3000);
+      expect(hotpSecret !== null).assertTrue();
+      if (hotpSecret === null) {
+        return;
+      }
+      await hotpSecret.click();
+      await hotpSecret.inputText('otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP&counter=1');
+      await driver.pressBack();
+      await driver.delayMs(400);
+      const submitHotp = await waitForText(driver, '继续', 3000);
+      expect(submitHotp !== null).assertTrue();
+      if (submitHotp === null) {
+        return;
+      }
+      await submitHotp.click();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, '这个账户使用计数器验证码（HOTP）。请选择基于时间的验证码。', 3000) !== null).assertTrue();
 
       expect(await ensureHome(driver)).assertTrue();
       expect(await waitForText(driver, '还没有令牌', 3000) !== null).assertTrue();
