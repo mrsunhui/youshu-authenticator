@@ -1,6 +1,7 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { privacyManager } from '@kit.AppGalleryKit';
 import { BusinessError, commonEventManager } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { parseGoogleMigration } from '../core/GoogleMigration';
 import {
@@ -58,6 +59,12 @@ const AUTO_LOCK_OPTIONS: AutoLockOption[] = [
   { label: '1 分钟', seconds: 60 },
   { label: '5 分钟', seconds: 300 }
 ];
+
+function failureMessage(error: Error): string {
+  const failure = error as BusinessError;
+  const message = failure.message ?? 'unknown error';
+  return failure.code === undefined ? message : `code=${failure.code}, message=${message}`;
+}
 
 @Extend(Button)
 function buttonShape(background: Resource, foreground: Resource, height: number) {
@@ -164,6 +171,8 @@ struct Index {
       this.screenLockSubscriber = subscriber;
       commonEventManager.subscribe(subscriber, (error: BusinessError) => {
         if (error) {
+          hilog.error(0x0000, 'YoushuAuth', 'Screen-lock listener failed: %{public}s',
+            failureMessage(error as Error));
           this.unsubscribeScreenLock();
           return;
         }
@@ -172,7 +181,9 @@ struct Index {
         }
         this.lockNow();
       });
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Screen-lock subscription failed: %{public}s',
+        failureMessage(error as Error));
       this.unsubscribeScreenLock();
     }
   }
@@ -185,8 +196,10 @@ struct Index {
     }
     try {
       commonEventManager.unsubscribe(subscriber);
-    } catch (_) {
+    } catch (error) {
       // The subscription may already have been released by a failed subscribe callback.
+      hilog.warn(0x0000, 'YoushuAuth', 'Screen-lock unsubscribe failed: %{public}s',
+        failureMessage(error as Error));
     }
   }
 
@@ -246,13 +259,17 @@ struct Index {
         this.autoLockSeconds = settings.timeoutSeconds;
         try {
           this.lastBackupAt = await loadLastBackupAt(context);
-        } catch (_) {
+        } catch (error) {
+          hilog.warn(0x0000, 'YoushuAuth', 'Failed to load last backup time: %{public}s',
+            failureMessage(error as Error));
           this.lastBackupAt = 0;
         }
       } else {
         this.isOnboardingComplete = true;
       }
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to load security settings: %{public}s',
+        failureMessage(error as Error));
       this.isOnboardingComplete = true;
       this.appLockEnabled = true;
       this.appLockSwitchOn = true;
@@ -280,7 +297,9 @@ struct Index {
     try {
       await markOnboardingCompleted(context);
       this.isOnboardingComplete = true;
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to save onboarding completion: %{public}s',
+        failureMessage(error as Error));
       this.lockMessage = '暂时无法保存首次使用设置，请重试。';
     } finally {
       this.isBusy = false;
@@ -338,7 +357,9 @@ struct Index {
       this.isLocked = false;
       this.lastHiddenAt = this.isPageVisible ? 0 : Date.now();
       this.startUpdates();
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'Unlock authentication failed: %{public}s',
+        failureMessage(error as Error));
       this.lockMessage = '暂时无法完成身份验证，请重试。';
     } finally {
       this.isAuthenticating = false;
@@ -400,7 +421,9 @@ struct Index {
         this.showToast(result.message);
         return;
       }
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'App-lock authentication failed: %{public}s',
+        failureMessage(error as Error));
       this.appLockSwitchOn = previous;
       this.showToast('暂时无法完成身份验证，请重试。');
       return;
@@ -427,7 +450,9 @@ struct Index {
         }
       }
       this.showToast(enabled ? '应用锁已开启' : '应用锁已关闭');
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to save app-lock setting: %{public}s',
+        failureMessage(error as Error));
       this.appLockSwitchOn = previous;
       this.error = '暂时无法保存应用锁设置，请重试。';
     } finally {
@@ -450,7 +475,9 @@ struct Index {
     this.autoLockSeconds = seconds;
     try {
       await persistAppLockSettings(context, { enabled: this.appLockEnabled, timeoutSeconds: seconds });
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to save auto-lock timeout: %{public}s',
+        failureMessage(error as Error));
       this.autoLockSeconds = previous;
       this.error = '暂时无法保存自动锁定设置，请重试。';
     } finally {
@@ -537,7 +564,9 @@ struct Index {
       this.accountRecords = accounts;
       this.isLoaded = true;
       this.tick();
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to load accounts: %{public}s',
+        failureMessage(error as Error));
       this.error = '暂时无法读取安全存储。请解锁设备后重试。';
     } finally {
       this.isBusy = false;
@@ -565,8 +594,10 @@ struct Index {
     let code = '';
     try {
       code = await generateTotp(record.account, time, signHmac);
-    } catch (_) {
+    } catch (error) {
       // A failed calculation must never be displayed as a usable code.
+      hilog.error(0x0000, 'YoushuAuth', 'TOTP generation failed for token %{public}s: %{public}s',
+        record.id, failureMessage(error as Error));
       code = '';
     }
     return {
@@ -716,9 +747,12 @@ struct Index {
     } catch (error) {
       if (error instanceof OtpInputError) {
         this.error = error.message;
+        hilog.info(0x0000, 'YoushuAuth', 'Scanned code rejected: %{public}s', error.message);
       } else if ((error as BusinessError).code !== SCAN_CANCELLED_CODE) {
         this.error = migrationOnly ?
           '无法完成扫码，请重试或从相册选择迁移二维码。' : '无法完成扫码。你也可以手动输入设置密钥。';
+        hilog.warn(0x0000, 'YoushuAuth', 'QR scan failed: %{public}s',
+          failureMessage(error as Error));
       }
     } finally {
       this.systemPickerActive = false;
@@ -735,7 +769,14 @@ struct Index {
         await this.saveAccounts([createManualTotpAccount(this.issuerInput, this.nameInput, input)]);
       }
     } catch (error) {
-      this.error = error instanceof OtpInputError ? error.message : '无法读取设置密钥。';
+      if (error instanceof OtpInputError) {
+        this.error = error.message;
+        hilog.info(0x0000, 'YoushuAuth', 'Manual token rejected: %{public}s', error.message);
+      } else {
+        this.error = '无法读取设置密钥。';
+        hilog.warn(0x0000, 'YoushuAuth', 'Manual token failed: %{public}s',
+          failureMessage(error as Error));
+      }
     }
   }
 
@@ -748,7 +789,9 @@ struct Index {
     this.error = '';
     try {
       await persistColorMode(context, mode);
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'Theme persistence failed: %{public}s',
+        failureMessage(error as Error));
       this.error = '暂时无法切换主题，请重试。';
     } finally {
       this.isBusy = false;
@@ -768,7 +811,9 @@ struct Index {
         this.showToast(result.message);
         return;
       }
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'Backup export authentication failed: %{public}s',
+        failureMessage(error as Error));
       this.showToast('暂时无法完成身份验证，请重试。');
       return;
     } finally {
@@ -793,7 +838,14 @@ struct Index {
       this.backupBytes = await selectBackup(context);
       this.hasBackupFile = this.backupBytes !== undefined;
     } catch (error) {
-      this.error = error instanceof OtpInputError ? error.message : '无法读取备份文件，请重新选择。';
+      if (error instanceof OtpInputError) {
+        this.error = error.message;
+        hilog.info(0x0000, 'YoushuAuth', 'Backup file rejected: %{public}s', error.message);
+      } else {
+        this.error = '无法读取备份文件，请重新选择。';
+        hilog.warn(0x0000, 'YoushuAuth', 'Backup file selection failed: %{public}s',
+          failureMessage(error as Error));
+      }
     } finally {
       this.systemPickerActive = false;
       this.isBusy = false;
@@ -815,7 +867,14 @@ struct Index {
       this.hasBackupFile = false;
       this.showReview(accounts, PageName.Settings);
     } catch (error) {
-      this.error = error instanceof OtpInputError ? error.message : '无法读取备份中的令牌。';
+      if (error instanceof OtpInputError) {
+        this.error = error.message;
+        hilog.info(0x0000, 'YoushuAuth', 'Backup decryption rejected: %{public}s', error.message);
+      } else {
+        this.error = '无法读取备份中的令牌。';
+        hilog.error(0x0000, 'YoushuAuth', 'Backup decryption failed: %{public}s',
+          failureMessage(error as Error));
+      }
     } finally {
       this.isBusy = false;
     }
@@ -855,7 +914,9 @@ struct Index {
         try {
           await persistLastBackupAt(context, exportedAt);
           this.lastBackupAt = exportedAt;
-        } catch (_) {
+        } catch (error) {
+          hilog.warn(0x0000, 'YoushuAuth', 'Failed to record backup export time: %{public}s',
+            failureMessage(error as Error));
           backupTimeRecorded = false;
         }
         this.openScreen(PageName.Settings);
@@ -865,7 +926,14 @@ struct Index {
         }
       }
     } catch (error) {
-      this.error = error instanceof OtpInputError ? error.message : '无法保存备份，请检查文件保存位置后重试。';
+      if (error instanceof OtpInputError) {
+        this.error = error.message;
+        hilog.info(0x0000, 'YoushuAuth', 'Backup export rejected: %{public}s', error.message);
+      } else {
+        this.error = '无法保存备份，请检查文件保存位置后重试。';
+        hilog.error(0x0000, 'YoushuAuth', 'Backup export failed: %{public}s',
+          failureMessage(error as Error));
+      }
     } finally {
       this.isBusy = false;
     }
@@ -900,7 +968,9 @@ struct Index {
           lastSavedId = saved.id;
         }
       }
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to save token: %{public}s',
+        failureMessage(error as Error));
       failed = true;
     } finally {
       this.isBusy = false;
@@ -962,7 +1032,9 @@ struct Index {
         message: autoClear ? `已复制验证码，${CLIPBOARD_CLEAR_SECONDS} 秒后自动清除` : '已复制验证码',
         duration: 1800
       });
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'Copy verification code failed: %{public}s',
+        failureMessage(error as Error));
       this.error = '复制失败，请手动输入验证码。';
     } finally {
       this.isBusy = false;
@@ -996,7 +1068,9 @@ struct Index {
       }
       this.openScreen(PageName.Library);
       this.notice = '令牌已删除。';
-    } catch (_) {
+    } catch (error) {
+      hilog.error(0x0000, 'YoushuAuth', 'Failed to delete token: %{public}s',
+        failureMessage(error as Error));
       this.error = '暂时无法删除令牌，请重试。';
     } finally {
       this.isBusy = false;
@@ -1024,6 +1098,8 @@ struct Index {
     } catch (error) {
       this.error = (error as BusinessError).code === PRIVACY_NOT_CONFIGURED_CODE ?
         '当前安装版本未启用华为隐私托管。' : '暂时无法打开华为托管的隐私声明，请稍后重试。';
+      hilog.warn(0x0000, 'YoushuAuth', 'Privacy policy unavailable: %{public}s',
+        failureMessage(error as Error));
     } finally {
       this.isBusy = false;
     }
@@ -1052,6 +1128,8 @@ struct Index {
     } catch (error) {
       this.error = (error as BusinessError).code === PRIVACY_NOT_CONFIGURED_CODE ?
         '当前安装版本未启用华为隐私托管。' : '暂时无法撤回隐私同意，请稍后重试。';
+      hilog.warn(0x0000, 'YoushuAuth', 'Failed to withdraw privacy consent: %{public}s',
+        failureMessage(error as Error));
       return;
     }
 
@@ -1065,7 +1143,9 @@ struct Index {
     const context = this.abilityContext();
     try {
       await context?.terminateSelf();
-    } catch (_) {
+    } catch (error) {
+      hilog.warn(0x0000, 'YoushuAuth', 'Failed to close app after privacy withdrawal: %{public}s',
+        failureMessage(error as Error));
       this.error = '暂时无法退出。你可以使用系统返回操作关闭应用。';
     }
   }
