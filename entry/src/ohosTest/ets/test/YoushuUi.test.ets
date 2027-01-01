@@ -5,6 +5,7 @@ import { describe, expect, it } from '@ohos/hypium';
 const BUNDLE_NAME = 'cn.sh.youshu.authenticator';
 const BACKUP_FIXTURE_NAME = 'youshu-ui-import.ys2fa';
 const BACKUP_FIXTURE_PASSWORD = 'YoushuTestBackup2027';
+const GOOGLE_MIGRATION_URI = 'otpauth-migration://offline?data=CisKBkhlbGxvIRINVUkgTWlncmF0ZWQgQRoMVUkgTWlncmF0aW9uIAEoATACCisKBkhlbGxvIRINVUkgTWlncmF0ZWQgQhoMVUkgTWlncmF0aW9uIAIoAjACEAE';
 
 async function waitForText(driver: Driver, text: string, timeoutMs: number): Promise<Component | null> {
   const deadline = Date.now() + timeoutMs;
@@ -475,8 +476,6 @@ export default function youshuUiTest() {
       }
       await password.click();
       await password.inputText('WrongBackupPassword2027');
-      await driver.pressBack();
-      await driver.delayMs(400);
       const firstDecrypt = await waitForText(driver, '解密并继续', 3000);
       expect(firstDecrypt !== null).assertTrue();
       if (firstDecrypt === null) {
@@ -492,8 +491,6 @@ export default function youshuUiTest() {
       }
       await retryPassword.click();
       await retryPassword.inputText(BACKUP_FIXTURE_PASSWORD);
-      await driver.pressBack();
-      await driver.delayMs(400);
       const decrypt = await waitForText(driver, '解密并继续', 3000);
       expect(decrypt !== null).assertTrue();
       if (decrypt === null) {
@@ -595,6 +592,115 @@ export default function youshuUiTest() {
       expect(await ensureHome(driver)).assertTrue();
       expect(await waitForText(driver, '还没有令牌', 3000) !== null).assertTrue();
       expect(await waitForText(driver, invalidName, 800)).assertEqual(null);
+    });
+
+    it('importsGoogleMigrationBatch', 0, async () => {
+      await launchApp();
+      const driver = Driver.create();
+      await driver.delayMs(1500);
+      expect(await ensureHome(driver)).assertTrue();
+
+      const add = await waitForText(driver, '添加令牌', 3000);
+      expect(add !== null).assertTrue();
+      if (add === null) {
+        return;
+      }
+      await add.click();
+      const manual = await waitForText(driver, '手动输入密钥', 3000);
+      expect(manual !== null).assertTrue();
+      if (manual === null) {
+        return;
+      }
+      await manual.click();
+      await driver.delayMs(500);
+
+      const secret = await waitForId(driver, 'manualSecret', 3000);
+      expect(secret !== null).assertTrue();
+      if (secret === null) {
+        return;
+      }
+      await secret.click();
+      await secret.inputText(GOOGLE_MIGRATION_URI);
+      await driver.pressBack();
+      await driver.delayMs(400);
+      const submit = await waitForText(driver, '继续', 3000);
+      expect(submit !== null).assertTrue();
+      if (submit === null) {
+        return;
+      }
+      await submit.click();
+      await driver.delayMs(800);
+
+      expect(await waitForText(driver, '确认导入', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'UI Migration · UI Migrated A', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'UI Migration · UI Migrated B', 3000) !== null).assertTrue();
+      const importButton = await waitForText(driver, '导入 2 枚令牌', 3000);
+      expect(importButton !== null).assertTrue();
+      if (importButton === null) {
+        return;
+      }
+      await importButton.click();
+      await driver.delayMs(1800);
+      expect(await waitForText(driver, 'UI Migrated A', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, 'UI Migrated B', 3000) !== null).assertTrue();
+
+      const libraryButton = await waitForText(driver, '令牌库', 3000);
+      expect(libraryButton !== null).assertTrue();
+      if (libraryButton === null) {
+        return;
+      }
+      await libraryButton.click();
+      const first = await waitForText(driver, 'UI Migrated A', 3000);
+      expect(first !== null).assertTrue();
+      if (first === null) {
+        return;
+      }
+      await first.click();
+      expect(await waitForText(driver, 'SHA1', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '6 位', 3000) !== null).assertTrue();
+
+      const firstDelete = await waitForText(driver, '删除令牌', 3000);
+      expect(firstDelete !== null).assertTrue();
+      if (firstDelete === null) {
+        return;
+      }
+      await firstDelete.click();
+      const firstConfirm = await waitForText(driver, '删除', 3000);
+      expect(firstConfirm !== null).assertTrue();
+      if (firstConfirm === null) {
+        return;
+      }
+      await firstConfirm.click();
+      await driver.delayMs(1000);
+      expect(await waitForText(driver, 'UI Migrated A', 800)).assertEqual(null);
+
+      const second = await waitForText(driver, 'UI Migrated B', 3000);
+      expect(second !== null).assertTrue();
+      if (second === null) {
+        return;
+      }
+      await second.click();
+      expect(await waitForText(driver, 'SHA256', 3000) !== null).assertTrue();
+      expect(await waitForText(driver, '8 位', 3000) !== null).assertTrue();
+
+      const secondDelete = await waitForText(driver, '删除令牌', 3000);
+      expect(secondDelete !== null).assertTrue();
+      if (secondDelete === null) {
+        return;
+      }
+      await secondDelete.click();
+      const secondConfirm = await waitForText(driver, '删除', 3000);
+      expect(secondConfirm !== null).assertTrue();
+      if (secondConfirm === null) {
+        return;
+      }
+      await secondConfirm.click();
+      await driver.delayMs(1000);
+      expect(await waitForText(driver, 'UI Migrated B', 800)).assertEqual(null);
+      await driver.pressBack();
+      await driver.delayMs(800);
+      expect(await waitForText(driver, 'UI Migrated A', 800)).assertEqual(null);
+      expect(await waitForText(driver, 'UI Migrated B', 800)).assertEqual(null);
     });
   });
 }
