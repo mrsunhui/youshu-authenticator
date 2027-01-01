@@ -1140,6 +1140,25 @@ struct Index {
   }
 
   @Builder
+  private codeDigitCell(digit: string, accent: boolean) {
+    Row() {
+      Text(digit)
+        .fontFamily('monospace')
+        .fontSize(32)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(accent ? $r('app.color.accent_text') : $r('app.color.ink'))
+    }
+    .layoutWeight(1)
+    .constraintSize({ minHeight: 58 })
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .backgroundColor($r('app.color.page_background'))
+    .border({ width: 1, color: $r('app.color.border') })
+    .borderRadius(10)
+    .accessibilityLevel('no')
+  }
+
+  @Builder
   private focusPanel(row: CodeRow) {
     Column({ space: 12 }) {
       Row({ space: 10 }) {
@@ -1194,26 +1213,20 @@ struct Index {
       .width('100%')
 
       if (row.step === totpTimeStep(this.now, row.period) && row.code.length > 0) {
-        Row({ space: 4 }) {
-          ForEach(row.code.split(''), (digit: string, index: number) => {
-            Row() {
-              Text(digit)
-                .fontFamily('monospace')
-                .fontSize(32)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(index < row.code.length / 2 ?
-                  $r('app.color.ink') : $r('app.color.accent_text'))
-            }
-            .layoutWeight(1)
-            .constraintSize({ minHeight: 58 })
-            .justifyContent(FlexAlign.Center)
-            .alignItems(VerticalAlign.Center)
-            .backgroundColor($r('app.color.page_background'))
-            .border({ width: 1, color: $r('app.color.border') })
-            .borderRadius(10)
-            .margin({ left: index === row.code.length / 2 ? 8 : 0 })
-            .accessibilityLevel('no')
-          }, (digit: string, index: number): string => `${index}:${digit}`)
+        Row({ space: 12 }) {
+          Row({ space: 4 }) {
+            ForEach(row.code.slice(0, row.code.length / 2).split(''), (digit: string) => {
+              this.codeDigitCell(digit, false)
+            }, (digit: string, index: number): string => `left:${index}:${digit}`)
+          }
+          .layoutWeight(1)
+
+          Row({ space: 4 }) {
+            ForEach(row.code.slice(row.code.length / 2).split(''), (digit: string) => {
+              this.codeDigitCell(digit, true)
+            }, (digit: string, index: number): string => `right:${index}:${digit}`)
+          }
+          .layoutWeight(1)
         }
         .width('100%')
         .accessibilityGroup(true)
@@ -1623,12 +1636,6 @@ struct Index {
       .onAreaChange((_oldValue: Area, _newValue: Area) => {
         this.scrollToPendingHomeToken();
       })
-      Text('TOTP · RFC 6238 · 本地加密存储')
-        .fontFamily('monospace')
-        .fontSize(10)
-        .fontColor($r('app.color.muted'))
-        .letterSpacing(0.6)
-        .width('100%')
     }
   }
 
@@ -2120,13 +2127,6 @@ struct Index {
         () => { this.confirmPrivacyWithdrawal(); })
     }
     .cardShape()
-
-    Text('TOTP · RFC 6238 · 本地加密存储')
-      .fontFamily('monospace')
-      .fontSize(10)
-      .fontColor($r('app.color.muted'))
-      .letterSpacing(0.6)
-      .width('100%')
   }
 
   @Builder
